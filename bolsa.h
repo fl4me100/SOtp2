@@ -3,11 +3,12 @@
 
 #include <pthread.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 #define MAX_ACOES        8
 #define MAX_CONTAS       32
 #define MAX_TRADERS      32
-#define MAX_ORDENS_LIVRO 256
+#define MAX_ORDENS_LIVRO 256    
 
 /* 
 ORDEM  DE LOCKS                   
@@ -79,6 +80,7 @@ typedef struct {
     Trader          traders[MAX_TRADERS];
     int             n_traders;
     volatile int    a_correr; // quando for 0 todas as threads terminam 
+    pthread_mutex_t id_mutex;
     uint64_t proximo_id; // contador para ids de ordens e transações 
 } Mercado;
 
@@ -94,17 +96,18 @@ void reg_espera(int thread_id, Recurso r); // a thread ficou bloqueada à espera
 void reg_deixa_de_esperar(int thread_id, Recurso r); // a thread já não espera pelo recurso
 
 
-int   mercado_init(int n_acoes, int n_contas, int n_traders); // faz setup do mercado
-void  mercado_destroy(void); // elimina o mercado
-int   livro_submeter_ordem(Ordem *o);   // mete a ordem no livro e tenta arranjar correspondência. 0 aceite, -1 rejeitada 
+int mercado_init(int n_acoes, int n_contas, int n_traders); // faz setup do mercado
+void mercado_destroy(void); // elimina o mercado
+uint64_t mercado_novo_id(void); // atribui o id automaticamente ao mercado
+int livro_submeter_ordem(Ordem *o);   // mete a ordem no livro e tenta arranjar correspondência. 0 aceite, -1 rejeitada 
 void *trader_thread(void *arg);         // o ciclo de cada trader (arg = Trader*)
 
 
-int   log_init(const char *caminho); // abre o ficheiro de log
-void  log_close(void);
-void  log_evento(const char *categoria, const char *fmt, ...); // escreve uma linha com timestamp
+int log_init(const char *caminho); // abre o ficheiro de log
+void log_close(void);
+void log_evento(const char *categoria, const char *fmt, ...); // escreve uma linha com timestamp
 
-void  clearing_submeter(const Transacao *tx);  // entrega uma transação já emparelhada à clearing house
+void clearing_submeter(const Transacao *tx);  // entrega uma transação já emparelhada à clearing house
 void *clearing_thread(void *arg); // a thread da clearing house
 void *supervisor_thread(void *arg); // a thread de monitorização
 
