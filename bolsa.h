@@ -90,6 +90,11 @@ extern Mercado g_mercado; // definida uma única vez em mercado.c
 typedef enum { DINHEIRO, TITULOS, LIVRO } TipoRecurso;
 typedef struct { TipoRecurso tipo; int id;} Recurso; // id = conta_id ou acao_id, conforme o tipo
 
+/* IDs de thread no registo de recursos */
+#define CLEARING_ID      MAX_TRADERS          /* 32 */
+#define SUPERVISOR_ID    (MAX_TRADERS + 1)    /* 33 */
+#define MAX_THREADS_REG  (MAX_TRADERS + 2)    /* 34 */
+
 void reg_detem(int thread_id, Recurso r); // a thread ficou com o recurso
 void reg_liberta(int thread_id, Recurso r); // a thread largou o recurso
 void reg_espera(int thread_id, Recurso r); // a thread ficou bloqueada à espera do recurso
@@ -102,6 +107,11 @@ uint64_t mercado_novo_id(void); // atribui o id automaticamente ao mercado
 int livro_submeter_ordem(Ordem *o);   // mete a ordem no livro e tenta arranjar correspondência. 0 aceite, -1 rejeitada 
 void *trader_thread(void *arg);         // o ciclo de cada trader (arg = Trader*)
 
+/* Categorias do log */
+#define LOG_TRANSACAO "TRANSACAO"   // transação executada com sucesso
+#define LOG_REJEITADA "REJEITADA"   // ordem rejeitada
+#define LOG_BLOQUEIO  "BLOQUEIO"    // bloqueio temporário (thread à espera)
+#define LOG_DEADLOCK  "DEADLOCK"    // deadlock detetado e resolvido
 
 int log_init(const char *caminho); // abre o ficheiro de log
 void log_close(void);
