@@ -91,14 +91,19 @@ typedef enum { DINHEIRO, TITULOS, LIVRO } TipoRecurso;
 typedef struct { TipoRecurso tipo; int id;} Recurso; // id = conta_id ou acao_id, conforme o tipo
 
 /* IDs de thread no registo de recursos */
-#define CLEARING_ID      MAX_TRADERS          /* 32 */
-#define SUPERVISOR_ID    (MAX_TRADERS + 1)    /* 33 */
-#define MAX_THREADS_REG  (MAX_TRADERS + 2)    /* 34 */
+#define CLEARING_ID      MAX_TRADERS          // 32
+#define SUPERVISOR_ID    (MAX_TRADERS + 1)    // 33 
+#define MAX_THREADS_REG  (MAX_TRADERS + 2)    // nº de linhas das matrizes do registo 
 
 void reg_detem(int thread_id, Recurso r); // a thread ficou com o recurso
 void reg_liberta(int thread_id, Recurso r); // a thread largou o recurso
 void reg_espera(int thread_id, Recurso r); // a thread ficou bloqueada à espera do recurso
 void reg_deixa_de_esperar(int thread_id, Recurso r); // a thread já não espera pelo recurso
+
+
+#define MAX_RECURSOS (2 * MAX_CONTAS + MAX_ACOES)  // nº de colunas das matrizes do registo: dinhei e títulos de cada conta mais o livro de cada ação
+
+void reg_snapshot(int aloc[MAX_THREADS_REG][MAX_RECURSOS], int ped [MAX_THREADS_REG][MAX_RECURSOS]); // copia as matrizes do registo para aloc e ped
 
 
 int mercado_init(int n_acoes, int n_contas, int n_traders); // faz setup do mercado
