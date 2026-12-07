@@ -1,0 +1,6 @@
+*.o
+teste_log
+teste_log_tsan
+teste_registo
+*.log
+teste_supervisor
