@@ -4,3 +4,4 @@ teste_log_tsan
 teste_registo
 *.log
 teste_supervisor
+teste_clearing
