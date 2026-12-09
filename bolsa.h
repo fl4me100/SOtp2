@@ -4,6 +4,7 @@
 #include <pthread.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdatomic.h>
 
 #define MAX_ACOES        8
 #define MAX_CONTAS       32
@@ -79,7 +80,7 @@ typedef struct {
     int             n_contas;
     Trader          traders[MAX_TRADERS];
     int             n_traders;
-    volatile int    a_correr; // quando for 0 todas as threads terminam 
+    _Atomic int    a_correr; // quando for 0 todas as threads terminam 
     pthread_mutex_t id_mutex;
     uint64_t proximo_id; // contador para ids de ordens e transações 
 } Mercado;
