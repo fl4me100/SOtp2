@@ -128,6 +128,7 @@ static void rollback(int vitima,
         pthread_mutex_lock(&l->mutex);                 // nível 1
         abortar_ordens(l->compras, &l->n_compras, vitima, &ordem_id);
         abortar_ordens(l->vendas,  &l->n_vendas,  vitima, &ordem_id);
+        pthread_cond_broadcast(&l->cond);
         pthread_mutex_unlock(&l->mutex);
     }
     

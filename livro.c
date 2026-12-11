@@ -13,6 +13,7 @@ static int indice_na_lista(const Ordem lista[], int n, uint64_t id) {
     }
     return -1;
 }
+
 // tenta reservar dinheiro na conta; se nao ha saldo, espera (com limite de tempo) que alguem liberte
 static bool reservar_dinheiro(Conta *c, int64_t montante) {
     bool ok = false;
@@ -22,6 +23,9 @@ static bool reservar_dinheiro(Conta *c, int64_t montante) {
     limite.tv_sec += TEMPO_ESPERA; // hora a que a espera acaba
 
     pthread_mutex_lock(&c->mutex);
+    if (c->saldo < montante) {
+        log_evento(LOG_BLOQUEIO, "conta %d a esperar saldo", c->id);
+    }
     while (c->saldo < montante && g_mercado.a_correr) {
         if (pthread_cond_timedwait(&c->cond, &c->mutex, &limite) == ETIMEDOUT) {
             break;
@@ -46,6 +50,9 @@ static bool reservar_titulos(Conta *c, int acao_id, int qtd) {
     limite.tv_sec += TEMPO_ESPERA;
 
     pthread_mutex_lock(&c->mutex);
+    if (c->titulos[acao_id] < qtd) {
+        log_evento(LOG_BLOQUEIO, "conta %d a esperar titulos", c->id);
+    }
     while (c->titulos[acao_id] < qtd && g_mercado.a_correr) {
         if (pthread_cond_timedwait(&c->cond, &c->mutex, &limite) == ETIMEDOUT) {
             break;
@@ -183,13 +190,37 @@ static void emparelhar(OrderBook *livro) {
     }
 }
 
+// uma compra espera os TITULOS das contas com vendas, uma venda espera o DINHEIRO das contas com compras
+static void registar_espera_contrapartes(const OrderBook *livro, const Ordem *o, bool reg[MAX_CONTAS]) {
+    TipoRecurso tr = (o->tipo == COMPRA) ? TITULOS : DINHEIRO;
+    const Ordem *contra = (o->tipo == COMPRA) ? livro->vendas : livro->compras;
+    int n = (o->tipo == COMPRA) ? livro->n_vendas : livro->n_compras;
+    for (int i = 0; i < n; i++) {
+        int c = contra[i].conta_id;
+        if (!reg[c]) {
+            reg_espera(o->trader_id, (Recurso){ tr, c });
+            reg[c] = true;
+        }
+    }
+}
+
+static void limpar_espera_contrapartes(const Ordem *o, bool reg[MAX_CONTAS]) {
+    TipoRecurso tr = (o->tipo == COMPRA) ? TITULOS : DINHEIRO;
+    for (int c = 0; c < MAX_CONTAS; c++) {
+        if (reg[c]) {
+            reg_deixa_de_esperar(o->trader_id, (Recurso){ tr, c });
+            reg[c] = false;
+        }
+    }
+}
+
 int livro_submeter_ordem(Ordem *o) {
     if (!o || o->acao_id < 0 || o->acao_id >= g_mercado.n_acoes ||
         o->conta_id < 0 || o->conta_id >= g_mercado.n_contas ||
         o->quantidade <= 0 || o->preco_limite <= 0) {
         if (o) {
             o->estado = REJEITADA;
-            log_evento("ORDEM", "Ordem %lu rejeitada: parametros invalidos", o->id);
+            log_evento(LOG_REJEITADA, "Ordem %lu rejeitada: parametros invalidos", o->id);
         }
         return -1;
     }
@@ -211,7 +242,7 @@ int livro_submeter_ordem(Ordem *o) {
 
     if (!reservado) {
         o->estado = REJEITADA;
-        log_evento("ORDEM", "Ordem %lu rejeitada: sem recursos na conta %d apos o tempo de espera", o->id, o->conta_id);
+        log_evento(LOG_REJEITADA, "Ordem %lu rejeitada: sem recursos na conta %d apos o tempo de espera", o->id, o->conta_id);
         return -1;
     }
 
@@ -231,7 +262,7 @@ int livro_submeter_ordem(Ordem *o) {
         }
         reg_liberta(o->trader_id, retido);
         o->estado = REJEITADA;
-        log_evento("ORDEM", "Ordem %lu rejeitada: livro %d cheio", o->id, o->acao_id);
+        log_evento(LOG_REJEITADA, "Ordem %lu rejeitada: livro %d cheio", o->id, o->acao_id);
         return -1;
     }
 
@@ -246,27 +277,26 @@ int livro_submeter_ordem(Ordem *o) {
     TipoOrdem tipo = o->tipo;
 
     emparelhar(livro);
-    pthread_cond_broadcast(&livro->cond); //o livro  mudou, acorda quem estava a espera
+    pthread_cond_broadcast(&livro->cond); // o livro mudou, acorda quem estava a espera
 
     struct timespec limite;
-    clock_gettime(CLOCK_REALTIME, &limite); //hora atual
-    limite.tv_sec += TEMPO_ESPERA; //soma o segundo de espera maximo ao tempo atual
+    clock_gettime(CLOCK_REALTIME, &limite); // hora atual
+    limite.tv_sec += TEMPO_ESPERA; // soma o segundo de espera maximo ao tempo atual
 
     // escolhe a lista certa de acordo com o tipo (compra ou venda)
     Ordem *lista = (tipo == VENDA) ? livro->vendas : livro->compras;
     int *n = (tipo == VENDA) ? &livro->n_vendas : &livro->n_compras;
 
     // se a ordem ainda esta no livro, espera (sem espera ativa)
-    if (indice_na_lista(lista, *n, id) >= 0) {
-        Recurso rl = { LIVRO, o->acao_id };
-        reg_espera(o->trader_id, rl);
-        while (g_mercado.a_correr && indice_na_lista(lista, *n, id) >= 0) {
-            if (pthread_cond_timedwait(&livro->cond, &livro->mutex, &limite) == ETIMEDOUT) {
-                break;
-            }
+    bool esperando[MAX_CONTAS] = { false };
+    while (g_mercado.a_correr && indice_na_lista(lista, *n, id) >= 0) {
+        limpar_espera_contrapartes(o, esperando);
+        registar_espera_contrapartes(livro, o, esperando);
+        if (pthread_cond_timedwait(&livro->cond, &livro->mutex, &limite) == ETIMEDOUT) {
+            break;
         }
-        reg_deixa_de_esperar(o->trader_id, rl);
     }
+    limpar_espera_contrapartes(o, esperando);
 
     // se ainda esta no livro (timeout ou fim do programa), cancela e devolve a reserva
     int idx = indice_na_lista(lista, *n, id);
@@ -279,7 +309,7 @@ int livro_submeter_ordem(Ordem *o) {
             libertar_titulos(conta, o->acao_id, restante);
         }
         o->estado = REJEITADA;
-        log_evento("ORDEM", "Ordem %lu expirada (restavam %d)", (unsigned long)id, restante);
+        log_evento(LOG_REJEITADA, "Ordem %lu expirada (restavam %d)", (unsigned long)id, restante);
     }
 
     pthread_mutex_unlock(&livro->mutex);
