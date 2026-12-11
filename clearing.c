@@ -68,13 +68,11 @@ static void liquidar(const Transacao *tx) {
 
     if (ok) {
         // comprador: paga, consome a reserva e recebe os títulos
-        comp->saldo           -= valor;
         comp->saldo_reservado -= valor;
         comp->titulos[tx->acao_id] += tx->quantidade;
 
         // vendedor: recebe o dinheiro e entrega os títulos reservados
         vend->saldo += valor;
-        vend->titulos[tx->acao_id]            -= tx->quantidade;
         vend->titulos_reservados[tx->acao_id] -= tx->quantidade;
 
         pthread_cond_broadcast(&comp->cond);

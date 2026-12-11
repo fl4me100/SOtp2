@@ -87,10 +87,15 @@ static void libertar_reserva(const Ordem *o) {
     Conta *c = &g_mercado.contas[o->conta_id];
 
     pthread_mutex_lock(&c->mutex);
-    if (o->tipo == COMPRA)
-        c->saldo_reservado -= o->preco_limite * o->quantidade;
-    else
+    if (o->tipo == COMPRA) {
+        int64_t m = o->preco_limite * o->quantidade;
+        c->saldo_reservado -= m;
+        c->saldo += m;
+    } 
+    else {
         c->titulos_reservados[o->acao_id] -= o->quantidade;
+        c->titulos[o->acao_id] += o->quantidade;
+    }
     pthread_cond_broadcast(&c->cond);   // quem esperava saldo/títulos pode avançar
     pthread_mutex_unlock(&c->mutex);
 }

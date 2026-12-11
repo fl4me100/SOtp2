@@ -50,8 +50,9 @@ void log_evento(const char *categoria, const char *fmt, ...) {
     int ms = (int)(ts.tv_nsec / 1000000);
 
     // 3. lock do g_log_mutex
+    pthread_mutex_lock(&g_log_mutex);
     if (g_log == NULL){
-        pthread_mutex_lock(&g_log_mutex);   // só uma thread escreve de cada vez 
+        pthread_mutex_unlock(&g_log_mutex);   // só uma thread escreve de cada vez 
         return;
     }
 

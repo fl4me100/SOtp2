@@ -13,14 +13,16 @@ static void verifica(const char *descricao, int condicao) {
 // soma dos saldos de todas as contas
 static int64_t total_saldo(void) {
     int64_t s = 0;
-    for (int i = 0; i < g_mercado.n_contas; i++) s += g_mercado.contas[i].saldo;
+    for (int i = 0; i < g_mercado.n_contas; i++)
+        s += g_mercado.contas[i].saldo + g_mercado.contas[i].saldo_reservado;
     return s;
 }
 
 // soma dos títulos de uma ação em todas as contas
 static int total_titulos(int acao) {
     int s = 0;
-    for (int i = 0; i < g_mercado.n_contas; i++) s += g_mercado.contas[i].titulos[acao];
+    for (int i = 0; i < g_mercado.n_contas; i++)
+        s += g_mercado.contas[i].titulos[acao] + g_mercado.contas[i].titulos_reservados[acao];
     return s;
 }
 
@@ -63,7 +65,9 @@ int main(void) {
     int     titulos0 = total_titulos(0);
 
     printf("fase 1: transacao normal\n");
-    g_mercado.contas[0].saldo_reservado = 10 * 500;        // reservas feitas pela A ao aceitar as ordens
+    g_mercado.contas[0].saldo -= 5000;
+    g_mercado.contas[0].saldo_reservado = 5000;
+    g_mercado.contas[1].titulos[0] -= 10;
     g_mercado.contas[1].titulos_reservados[0] = 10;
 
     arrancar_clearing();
@@ -105,6 +109,15 @@ int main(void) {
 
    
     printf("fase 4: carga (%d threads x %d tx, contas cruzadas)\n", N_THREADS, N_TX);
+
+    for (int c = 0; c < 2; c++) {
+        g_mercado.contas[c].titulos[0] = 1000;   // dar títulos suficientes
+        g_mercado.contas[c].saldo -= 8000;       // reservar 800 tx x 10
+        g_mercado.contas[c].saldo_reservado += 8000;
+        g_mercado.contas[c].titulos[0] -= 800;
+        g_mercado.contas[c].titulos_reservados[0] += 800;
+    }
+
     saldo0   = total_saldo();
     titulos0 = total_titulos(0);
 
