@@ -20,7 +20,7 @@ int main(void) {
         return 1;
 
     pthread_t t[N_THREADS];
-    int ids[N_THREADS];  // um id por thread
+    int ids[N_THREADS]; // um id por thread
 
     // cria as threads 
     for (int i = 0; i < N_THREADS; i++) {

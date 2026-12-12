@@ -5,3 +5,7 @@ teste_registo
 *.log
 teste_supervisor
 teste_clearing
+teste_deadlock
+teste_dl.log
+teste_clr.log
+teste_sup.log

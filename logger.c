@@ -4,19 +4,19 @@
 #include <pthread.h>
 #include "bolsa.h"
 
-static FILE *g_log = NULL;   // log ainda não aberto 
+static FILE *g_log = NULL;   // log ainda não aberto, ficheiro privado (ninguém o mexe a partir de fora)
 static pthread_mutex_t g_log_mutex = PTHREAD_MUTEX_INITIALIZER;  // protege g_log e a escrita no ficheiro
 // inicializado estaticamente 
 
 int log_init(const char *caminho) {
-    // abre o ficheiro em modo append ("a")
+    // abre o ficheiro em modo append ("a"), para não apagar os logs antigos
     FILE *f = fopen(caminho, "a");
     // se falhar: 
     if (f == NULL){
         perror("log_init: fopen");
         return -1;
     }
-    // atribui o ficheiro a g_log dentro do mutex 
+    // atribui o ficheiro ao g_log dentro do mutex, para nenhuma thread ler o apontador a meio da atribuição 
     pthread_mutex_lock(&g_log_mutex);
     g_log = f;
     pthread_mutex_unlock(&g_log_mutex);
@@ -35,40 +35,37 @@ void log_close(void) {
 }
 
 void log_evento(const char *categoria, const char *fmt, ...) {
-    // 1. obter a hora: clock_gettime(CLOCK_REALTIME, &ts)
+    // obter a hora atual
     struct timespec ts;
     clock_gettime(CLOCK_REALTIME, &ts);
 
-    // 2. converter para data legível: localtime_r(&ts.tv_sec, &tm)
-    //    e formatar com strftime -> "2026-12-02 11:56:03"
-    //    os milissegundos vêm de ts.tv_nsec / 1000000
+    // converte os segundos para data e hora legíveis 
     struct tm tm;
     localtime_r(&ts.tv_sec, &tm);
-
+    
+    // escreve o texto no array data
     char data[32];
-    strftime(data, sizeof(data), "%Y-%m-%d %H:%M:%S", &tm);
-    int ms = (int)(ts.tv_nsec / 1000000);
+    strftime(data, sizeof(data), "%Y-%m-%d %H:%M:%S", &tm); // sizeof impede que escreva para fora do array
+    int ms = (int)(ts.tv_nsec / 1000000); // converte nanossegundos para milissegundos
 
-    // 3. lock do g_log_mutex
+    // lock do g_log_mutex
     pthread_mutex_lock(&g_log_mutex);
     if (g_log == NULL){
         pthread_mutex_unlock(&g_log_mutex);   // só uma thread escreve de cada vez 
         return;
     }
 
-    // 4. fprintf do cabeçalho: [data.ms] [CATEGORIA]
-    fprintf(g_log, "[%s.%03d] [%s] ", data, ms, categoria);
+    fprintf(g_log, "[%s.%03d] [%s] ", data, ms, categoria); // escreve o cabeçalho
 
     // Mensagem formatada  
-    va_list args;
-    va_start(args, fmt);
+    va_list args; // guarda os argumentos variáveis
+    va_start(args, fmt); // começa a ler logo a seguir ao último argumento fixo
     vfprintf(g_log, fmt, args);
-    va_end(args);
+    va_end(args); // termina a leitura
 
-    // 6. fprintf("\n"), fflush(g_log)
+
     fprintf(g_log, "\n");
     fflush(g_log);    // termina a linha e força a escrita no disco 
 
-    // 7. unlock
     pthread_mutex_unlock(&g_log_mutex);  // liberta o mutex para a prox thread poder escrever 
 }

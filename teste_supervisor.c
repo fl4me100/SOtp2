@@ -15,11 +15,11 @@ int main(void) {
     static int aloc[MAX_THREADS_REG][MAX_RECURSOS];
     static int ped [MAX_THREADS_REG][MAX_RECURSOS];
 
-    if (mercado_init(4, 4, 4) != 0) return 1;     // 4 ações, 4 contas, 4 traders
+    if (mercado_init(4, 4, 4) != 0) return 1; // 4 ações, 4 contas, 4 traders
     if (log_init("teste_sup.log") != 0) return 1;
 
-    Recurso din0 = {DINHEIRO, 0};   // dinheiro da conta 0
-    Recurso tit1 = {TITULOS, 1};    // títulos da conta 1
+    Recurso din0 = {DINHEIRO, 0}; // dinheiro da conta 0
+    Recurso tit1 = {TITULOS, 1}; // títulos da conta 1
 
     // ordem de compra do trader 0 no livro da ação 0, com a reserva feita
     Ordem o = { .id = 7, .trader_id = 0, .conta_id = 0, .acao_id = 0,

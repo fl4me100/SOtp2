@@ -10,10 +10,10 @@ coluna = recurso
 static int alocado[MAX_THREADS_REG][MAX_RECURSOS];
 static int pedido [MAX_THREADS_REG][MAX_RECURSOS];
 
-// inicializar o mutex 
+// inicializar o mutex, para proteger as duas matrizes
 static pthread_mutex_t g_reg_mutex = PTHREAD_MUTEX_INITIALIZER;
 
-/* converte o recurso (tipo, id) num indice de coluna; -1 se invalido */
+// converte o recurso (tipo, id) num indice de coluna; -1 se invalido 
 static int indice(Recurso r) {
     switch (r.tipo) {
         case DINHEIRO: if (r.id >= 0 && r.id < MAX_CONTAS) return r.id;                  break;
@@ -28,7 +28,7 @@ static int thread_valida(int t) {
 }
 
 void reg_detem(int thread_id, Recurso r) {
-    int i = indice(r);
+    int i = indice(r);  // calcula a coluna do recurso
     if (!thread_valida(thread_id) || i < 0) return;  // se a thread ou o recurso for inválido, sai
     pthread_mutex_lock(&g_reg_mutex);  // tranca o mutex
     alocado[thread_id][i] = 1;  // a thread x detem recurso y 
