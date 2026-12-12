@@ -31,12 +31,16 @@ teste_supervisor: teste_supervisor.c supervisor.c registo.c logger.c mercado.c b
 teste_clearing: teste_clearing.c clearing.c registo.c logger.c mercado.c bolsa.h
 	$(CC) $(CFLAGS) teste_clearing.c clearing.c registo.c logger.c mercado.c -o $@
 
+teste_deadlock: teste_deadlock.c supervisor.c registo.c logger.c mercado.c bolsa.h
+	$(CC) $(CFLAGS) teste_deadlock.c supervisor.c registo.c logger.c mercado.c -o $@
+
 # testes: unitarios + simulacoes com varias cargas (cada uma verifica a conservacao)
-test: bolsa teste_log teste_registo teste_supervisor teste_clearing
+test: bolsa teste_log teste_registo teste_supervisor teste_clearing teste_deadlock
 	./teste_log
 	./teste_registo
 	./teste_supervisor
 	./teste_clearing
+	./teste_deadlock
 	@echo "--- simulacao normal"
 	./bolsa 8 4 3 4
 	@echo "--- alta concorrencia: muitos traders, poucas contas e acoes"
@@ -45,4 +49,4 @@ test: bolsa teste_log teste_registo teste_supervisor teste_clearing
 	./bolsa 16 1 1 4
 
 clean:
-	rm -f bolsa bolsa_tsan teste_log teste_registo teste_supervisor teste_clearing *.log
+	rm -f bolsa bolsa_tsan teste_log teste_registo teste_supervisor teste_clearing teste_deadlock *.log
