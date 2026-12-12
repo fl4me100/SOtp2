@@ -6,13 +6,13 @@
 #include "bolsa.h"
 
 /*
- * Deadlock REAL com duas threads (traders 0 e 1):
- *   T0 detem o DINHEIRO da conta 0 e espera pelos TITULOS da conta 1
- *   T1 detem os TITULOS da conta 1 e espera pelo DINHEIRO da conta 0
- * Cada uma bloqueia de verdade (pthread_cond_wait, sem timeout). So o
- * supervisor as pode desbloquear: deteta o ciclo, aborta uma (rollback) e
- * essa, ao acordar, liberta o recurso e a outra avanca.
- */
+Deadlock com duas threads (traders 0 e 1):
+T0 detem o DINHEIRO da conta 0 e espera pelos TITULOS da conta 1
+T1 detem os TITULOS da conta 1 e espera pelo DINHEIRO da conta 0
+Cada uma bloqueia de verdade (pthread_cond_wait, sem timeout). So o
+supervisor as pode desbloquear: deteta o ciclo, aborta uma (rollback) e
+ essa, ao acordar, liberta o recurso e a outra avanca.
+*/
 
 static int falhas = 0;
 static void verifica(const char *d, int c) {
