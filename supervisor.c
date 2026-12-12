@@ -59,16 +59,16 @@ static int detetar_deadlock(int aloc[MAX_THREADS_REG][MAX_RECURSOS],
 static int escolher_vitima(int aloc[MAX_THREADS_REG][MAX_RECURSOS],
                            int ped [MAX_THREADS_REG][MAX_RECURSOS],
                            int bloqueado[MAX_THREADS_REG]) {
-    static int ultima = -1;   // última vítima, para rodar
+    static int ultima = -1; // última vítima, para rodar
 
     for (int k = 1; k <= g_mercado.n_traders; k++) {
         int t = (ultima + k) % g_mercado.n_traders; 
         if (!bloqueado[t]) continue;
             for (int r = 0; r < MAX_RECURSOS; r++) {
-                if (!aloc[t][r]) continue;                    // t não detém r
+                if (!aloc[t][r]) continue; // t não detém r
 
             for (int s = 0; s < MAX_THREADS_REG; s++)
-                if (s != t && bloqueado[s] && ped[s][r]) {   // outra bloqueada pede r
+                if (s != t && bloqueado[s] && ped[s][r]) { // outra bloqueada pede r
                     ultima = t;                           
                     return t;
                 }
@@ -101,7 +101,7 @@ static void libertar_reserva(const Ordem *o) {
         c->titulos_reservados[o->acao_id] -= o->quantidade;
         c->titulos[o->acao_id] += o->quantidade;
     }
-    pthread_cond_broadcast(&c->cond);   // quem esperava saldo/títulos pode avançar
+    pthread_cond_broadcast(&c->cond); // quem esperava saldo/títulos pode avançar
     pthread_mutex_unlock(&c->mutex);
 }
 
@@ -112,9 +112,9 @@ static void abortar_ordens(Ordem *arr, int *n, int vitima, uint64_t *ordem_id) {
         if (arr[i].trader_id == vitima && arr[i].estado == PENDENTE) {
             libertar_reserva(&arr[i]);
             if (*ordem_id == 0)
-                *ordem_id = arr[i].id;           // guarda a primeira ordem abortada
+                *ordem_id = arr[i].id; // guarda a primeira ordem abortada
             memmove(&arr[i], &arr[i + 1], (*n - i - 1) * sizeof(Ordem));
-            (*n)--;                              // não avança i: o seguinte ocupou esta posição
+            (*n)--; // não avança i: o seguinte ocupou esta posição
         } else {
             i++;
         }

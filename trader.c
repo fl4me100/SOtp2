@@ -12,7 +12,6 @@ void *trader_thread(void *arg) {
         int acao = rand_r(&seed) % g_mercado.n_acoes;
         TipoOrdem tipo = (rand_r(&seed) % 2 == 0) ? COMPRA : VENDA;
 
-        // TODO: ler o ultimo_preco do livro desta ação (ver nota 2)
         OrderBook *livro = &g_mercado.livros[acao];
         pthread_mutex_lock(&livro->mutex);
         int64_t base = livro->ultimo_preco; // lê o ultimo preco do livro desta ação
