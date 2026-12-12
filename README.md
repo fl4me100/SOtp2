@@ -39,7 +39,7 @@ Os eventos ficam registados em `bolsa.log`, com timestamps.
 make test
 ```
 
-Corre os testes unitários (`teste_log`, `teste_registo`, `teste_supervisor`, `teste_clearing`)
+Corre os testes unitários (`teste_log`, `teste_registo`, `teste_supervisor`, `teste_clearing`, `teste_deadlock`)
 e as três simulações acima.
 
 ## Ficheiros

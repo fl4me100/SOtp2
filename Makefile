@@ -2,10 +2,8 @@ CC      = gcc
 CFLAGS  = -Wall -Wextra -pthread -g
 
 # ficheiros do programa
-SRC_COMUM = mercado.c livro.c trader.c logger.c registo.c supervisor.c
-# usa o clearing.c se existir; senao usa as versoes provisorias do stubs.c
-CLEARING  = $(if $(wildcard clearing.c),clearing.c,stubs.c)
-SRC       = main.c $(SRC_COMUM) $(CLEARING)
+SRC_COMUM = mercado.c livro.c trader.c logger.c registo.c supervisor.c clearing.c
+SRC       = main.c $(SRC_COMUM) 
 
 .PHONY: all tsan test clean
 
