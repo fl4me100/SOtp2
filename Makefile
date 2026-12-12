@@ -7,9 +7,6 @@ SRC_COMUM = mercado.c livro.c trader.c logger.c registo.c supervisor.c
 CLEARING  = $(if $(wildcard clearing.c),clearing.c,stubs.c)
 SRC       = main.c $(SRC_COMUM) $(CLEARING)
 
-teste_clearing: teste_clearing.c clearing.c registo.c logger.c mercado.c bolsa.h
-	$(CC) $(CFLAGS) teste_clearing.c clearing.c registo.c logger.c mercado.c -o $@
-
 .PHONY: all tsan test clean
 
 all: bolsa
@@ -31,6 +28,9 @@ teste_registo: teste_registo.c registo.c bolsa.h
 teste_supervisor: teste_supervisor.c supervisor.c registo.c logger.c mercado.c bolsa.h
 	$(CC) $(CFLAGS) teste_supervisor.c supervisor.c registo.c logger.c mercado.c -o $@
 
+teste_clearing: teste_clearing.c clearing.c registo.c logger.c mercado.c bolsa.h
+	$(CC) $(CFLAGS) teste_clearing.c clearing.c registo.c logger.c mercado.c -o $@
+
 # testes: unitarios + simulacoes com varias cargas (cada uma verifica a conservacao)
 test: bolsa teste_log teste_registo teste_supervisor teste_clearing
 	./teste_log
@@ -45,4 +45,4 @@ test: bolsa teste_log teste_registo teste_supervisor teste_clearing
 	./bolsa 16 1 1 4
 
 clean:
-	rm -f bolsa bolsa_tsan teste_log teste_registo teste_supervisor *.log
+	rm -f bolsa bolsa_tsan teste_log teste_registo teste_supervisor teste_clearing *.log
